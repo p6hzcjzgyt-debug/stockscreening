@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# next.js build output
+.next
+dist
+
+# tests
+coverage
+*.timestamp-*.mjs
+
+# env / secrets — never commit API keys
+.env.local
+.env*.local
+
+# typescript
+tsconfig.tsbuildinfo
+
+# editor / OS / tooling
+.idea
+.vscode
+.claude
+.codex
+.DS_Store
+*.log
