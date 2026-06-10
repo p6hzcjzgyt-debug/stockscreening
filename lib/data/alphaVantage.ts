@@ -10,7 +10,7 @@ import { isoNow, parseNullableNumber } from "@/lib/utils/number";
 const ALPHA_VANTAGE_URL = "https://www.alphavantage.co/query";
 const ALPHA_VANTAGE_DOCS_URL = "https://www.alphavantage.co/documentation/";
 
-type AlphaPayload = Record<string, unknown>;
+export type AlphaPayload = Record<string, unknown>;
 
 // In-memory response cache — survives across requests within the same server process.
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -22,7 +22,7 @@ const responseCache = new Map<
 // Retry delays (ms) before each subsequent attempt after a rate-limit or network error.
 const RETRY_DELAYS_MS = [1000, 2000];
 
-async function fetchAlphaVantage(
+export async function fetchAlphaVantage(
   functionName: string,
   params: Record<string, string>,
 ): Promise<{ payload: AlphaPayload | null; source: SourceRecord }> {

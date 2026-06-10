@@ -14,6 +14,7 @@ import type {
   ResearchRequest,
   ResearchResponse,
   SecFilingsData,
+  SentimentSnapshot,
   SourceRecord,
   StrategyTicket,
   TechnicalSnapshot,
@@ -26,6 +27,8 @@ type BuildResearchResponseInput = {
   overviewResult: ProviderResult<AlphaVantageOverviewData>;
   dailySeriesResult: ProviderResult<AlphaVantageDailyPoint[]>;
   secResult: ProviderResult<SecFilingsData> & { sources?: SourceRecord[] };
+  /** Optional sentiment snapshot — when present, the consensus applies a bounded adjustment to the score. */
+  sentiment?: SentimentSnapshot;
 };
 
 function inferAssetCategory(overview: AlphaVantageOverviewData | null): AssetCategory {
@@ -626,6 +629,7 @@ export function buildResearchResponse(
     input.dailySeriesResult.source,
     input.secResult.source,
     ...(input.secResult.sources ?? []),
+    ...(input.sentiment?.sources ?? []),
     {
       label: "StockScreening deterministic scoring engine",
       status: "ok",
@@ -645,6 +649,14 @@ export function buildResearchResponse(
     fundamentals,
     technicals,
   });
+
+  // Sentiment consensus applies a bounded adjustment (±8 max, confidence-scaled)
+  // on top of the deterministic fundamental/technical score — never instead of it.
+  const sentimentAdjustment = input.sentiment?.consensus.scoreAdjustment ?? 0;
+  if (sentimentAdjustment !== 0) {
+    score.total = Math.max(0, Math.min(100, score.total + sentimentAdjustment));
+  }
+
   const report = buildReportText({
     request: input.request,
     companyName,
@@ -674,5 +686,6 @@ export function buildResearchResponse(
     ticket,
     sources,
     priceHistory,
+    sentiment: input.sentiment,
   };
 }

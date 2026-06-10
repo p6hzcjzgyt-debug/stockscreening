@@ -24,6 +24,7 @@ import type {
   ResearchRequest,
   ResearchResponse,
   RiskProfile,
+  SentimentDirection,
   SourceRecord,
   StrategyPhase,
 } from "@/lib/types";
@@ -78,6 +79,7 @@ const fundDueDiligence = [
 const views = [
   "Overview",
   "Research Report",
+  "Sentiment",
   "Due Diligence",
   "Strategy Ticket",
   "Sources",
@@ -414,6 +416,51 @@ function SourceList({ sources }: { sources: SourceRecord[] }) {
   );
 }
 
+function sentimentTone(
+  direction: SentimentDirection,
+): "up" | "down" | "warn" | "neutral" {
+  if (direction === "Bullish") return "up";
+  if (direction === "Bearish") return "down";
+  if (direction === "Mixed") return "warn";
+  return "neutral";
+}
+
+function SentimentGauge({ score }: { score: number }) {
+  // Map -100..100 to 0..100% position.
+  const position = (score + 100) / 2;
+  return (
+    <div className="sentimentGauge">
+      <div className="gaugeTrack">
+        <div className="gaugeMarker" style={{ left: `${position}%` }} />
+      </div>
+      <div className="gaugeLabels">
+        <span>Bearish −100</span>
+        <span>0</span>
+        <span>+100 Bullish</span>
+      </div>
+    </div>
+  );
+}
+
+function SentimentMiniBar({ score }: { score: number | null }) {
+  if (score === null) {
+    return <span className="miniBarEmpty">no data</span>;
+  }
+  const width = Math.abs(score) / 2; // max 50% of track
+  return (
+    <div className="miniBar">
+      <div
+        className={`miniBarFill ${score >= 0 ? "up" : "down"}`}
+        style={{
+          width: `${width}%`,
+          [score >= 0 ? "left" : "right"]: "50%",
+        }}
+      />
+      <div className="miniBarCenter" />
+    </div>
+  );
+}
+
 function EmptyWorkspace({ title, body }: { title: string; body: string }) {
   return (
     <div className="emptyWorkspace">
@@ -731,6 +778,12 @@ export default function InvestmentResearchTerminal() {
                       : "neutral"
                 }
               />
+              {r.sentiment && r.sentiment.consensus.direction !== "Unknown" ? (
+                <StatusBadge
+                  label={`Sentiment ${r.sentiment.consensus.direction}`}
+                  tone={sentimentTone(r.sentiment.consensus.direction)}
+                />
+              ) : null}
             </div>
           </div>
         </Panel>
@@ -923,6 +976,159 @@ export default function InvestmentResearchTerminal() {
     );
   }
 
+  function renderSentiment() {
+    if (!deferredReport?.sentiment) {
+      return (
+        <EmptyWorkspace
+          title="Sentiment consensus pending"
+          body="Run a ticker to pull news sentiment, StockTwits retail tags, and Reddit tone, then see the weighted consensus."
+        />
+      );
+    }
+
+    const s = deferredReport.sentiment;
+    const c = s.consensus;
+
+    return (
+      <div className="stack">
+        <Panel title="Sentiment Consensus" eyebrow="CROWD + NEWS">
+          <div className="consensusHeader">
+            <div className="consensusHeadline">
+              <StatusBadge label={c.direction} tone={sentimentTone(c.direction)} />
+              <StatusBadge
+                label={`Confidence ${c.confidence}`}
+                tone={c.confidence === "High" ? "live" : c.confidence === "Low" ? "warn" : "neutral"}
+              />
+              {c.scoreAdjustment !== 0 ? (
+                <StatusBadge
+                  label={`Score impact ${c.scoreAdjustment > 0 ? "+" : ""}${c.scoreAdjustment} pts`}
+                  tone="neutral"
+                />
+              ) : null}
+            </div>
+            <SentimentGauge score={c.score} />
+            <p className="bodyText muted">{c.confidenceNote}</p>
+          </div>
+          <div className="breakdownList">
+            {c.breakdown.map((entry) => (
+              <div className="breakdownRow" key={entry.source}>
+                <div className="breakdownLabel">
+                  <strong>{entry.source}</strong>
+                  <small>weight {Math.round(entry.weight * 100)}%</small>
+                </div>
+                <SentimentMiniBar score={entry.score} />
+                <div className="breakdownMeta">
+                  <StatusBadge
+                    label={entry.score !== null ? `${entry.score > 0 ? "+" : ""}${entry.score}` : "—"}
+                    tone={sentimentTone(entry.direction)}
+                  />
+                </div>
+                <p className="breakdownDetail">{entry.detail}</p>
+              </div>
+            ))}
+          </div>
+          <p className="bodyText muted">
+            Note: extreme retail bullishness is historically a contrarian
+            signal as often as a confirming one. This consensus describes the
+            crowd — it does not predict the price.
+          </p>
+        </Panel>
+
+        {s.news?.articles.length ? (
+          <Panel title="News Flow" eyebrow={`${s.news.articleCount} SCORED ARTICLES`}>
+            <div className="newsList">
+              {s.news.articles.map((article) => (
+                <div className="newsRow" key={article.url}>
+                  <div className="newsBody">
+                    <a href={article.url} target="_blank" rel="noreferrer">
+                      {article.title}
+                    </a>
+                    <small>
+                      {article.source}
+                      {article.publishedAt
+                        ? ` • ${formatDateTime(article.publishedAt).split(",")[0]}`
+                        : ""}
+                    </small>
+                  </div>
+                  {article.sentimentLabel ? (
+                    <StatusBadge
+                      label={article.sentimentLabel.replace("_", " ")}
+                      tone={
+                        article.sentimentLabel.toLowerCase().includes("bullish")
+                          ? "up"
+                          : article.sentimentLabel.toLowerCase().includes("bearish")
+                            ? "down"
+                            : "neutral"
+                      }
+                    />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </Panel>
+        ) : null}
+
+        <div className="dualGrid">
+          <Panel title="StockTwits Retail" eyebrow="TAGGED MESSAGES">
+            {s.retail ? (
+              <>
+                <div className="retailSplit">
+                  <div
+                    className="retailBull"
+                    style={{ width: `${s.retail.bullishPercent ?? 50}%` }}
+                  />
+                </div>
+                <p className="bodyText">
+                  <strong className="upText">{s.retail.bullishCount} bullish</strong>
+                  {" vs "}
+                  <strong className="downText">{s.retail.bearishCount} bearish</strong>
+                  {` tags across ${s.retail.messageCount} recent messages.`}
+                </p>
+              </>
+            ) : (
+              <p className="bodyText muted">
+                StockTwits data unavailable for this run.
+              </p>
+            )}
+          </Panel>
+          <Panel title="Reddit Tone" eyebrow="KEYWORD SIGNALS">
+            {s.reddit ? (
+              <>
+                <p className="bodyText">
+                  {`${s.reddit.bullishSignals} bullish vs ${s.reddit.bearishSignals} bearish keyword signals across ${s.reddit.postCount} posts this week.`}
+                </p>
+                {s.reddit.topPosts.length ? (
+                  <div className="redditList">
+                    {s.reddit.topPosts.map((post) => (
+                      <a
+                        className="redditPost"
+                        href={post.url}
+                        key={post.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span>{post.title}</span>
+                        <small>
+                          r/{post.subreddit} • {formatNumber(post.upvotes, "0")} upvotes
+                        </small>
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <p className="bodyText muted">
+                Reddit not configured or no mentions this week. Add
+                REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET to .env.local to
+                enable it.
+              </p>
+            )}
+          </Panel>
+        </div>
+      </div>
+    );
+  }
+
   function renderDueDiligence() {
     if (!deferredReport) {
       return (
@@ -1099,6 +1305,8 @@ export default function InvestmentResearchTerminal() {
         return renderOverview();
       case "Research Report":
         return renderResearchReport();
+      case "Sentiment":
+        return renderSentiment();
       case "Due Diligence":
         return renderDueDiligence();
       case "Strategy Ticket":

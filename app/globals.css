@@ -667,6 +667,180 @@ textarea:focus {
   margin: 0 auto;
 }
 
+/* =========================================================
+   SENTIMENT
+   ========================================================= */
+.consensusHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.consensusHeadline {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sentimentGauge { padding: 4px 0; }
+.gaugeTrack {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--down) 0%,
+    #f1f5f9 50%,
+    var(--up) 100%
+  );
+  opacity: 0.9;
+}
+.gaugeMarker {
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ink);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.gaugeLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.breakdownList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.breakdownRow {
+  display: grid;
+  grid-template-columns: 170px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-strong);
+}
+.breakdownLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.breakdownLabel strong { font-size: 0.88rem; }
+.breakdownLabel small {
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+}
+.breakdownDetail {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.miniBar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.miniBarFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.miniBarFill.up { background: var(--up); opacity: 0.75; }
+.miniBarFill.down { background: var(--down); opacity: 0.75; }
+.miniBarCenter {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.miniBarEmpty {
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+}
+
+.newsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.newsRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--bg-strong);
+}
+.newsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.newsBody a {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.newsBody small {
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+}
+
+.retailSplit {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--down-soft);
+  overflow: hidden;
+}
+.retailBull {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--up);
+  opacity: 0.65;
+  border-radius: 999px 0 0 999px;
+}
+
+.redditList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.redditPost {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--bg-strong);
+  color: var(--ink);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.redditPost:hover { text-decoration: none; background: #e2e8f0; }
+.redditPost small {
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+}
+
 .appFooter {
   margin-top: 28px;
   padding: 16px 18px;

@@ -143,6 +143,90 @@ export type PriceHistory = {
   fiftyTwoWeekLow: number | null;
 };
 
+export type SentimentDirection =
+  | "Bullish"
+  | "Bearish"
+  | "Neutral"
+  | "Mixed"
+  | "Unknown";
+
+export type SentimentConfidence = "High" | "Medium" | "Low";
+
+export type NewsArticle = {
+  title: string;
+  url: string;
+  source: string;
+  publishedAt: string | null;
+  /** Ticker-specific sentiment score from the provider, roughly -1..1. */
+  sentimentScore: number | null;
+  sentimentLabel: string | null;
+  /** How relevant the article is to the requested ticker, 0..1. */
+  relevance: number | null;
+};
+
+export type NewsSentimentData = {
+  articles: NewsArticle[];
+  /** Relevance-weighted average sentiment, -1..1. */
+  averageScore: number | null;
+  articleCount: number;
+};
+
+export type RetailSentimentData = {
+  bullishCount: number;
+  bearishCount: number;
+  /** Messages that carried an explicit bullish/bearish tag. */
+  taggedCount: number;
+  /** Total messages sampled from the stream. */
+  messageCount: number;
+  /** Bullish share of tagged messages, 0..100. */
+  bullishPercent: number | null;
+};
+
+export type RedditPost = {
+  title: string;
+  url: string;
+  upvotes: number;
+  subreddit: string;
+};
+
+export type RedditSentimentData = {
+  postCount: number;
+  bullishSignals: number;
+  bearishSignals: number;
+  /** Naive keyword tone score, -1..1. */
+  toneScore: number | null;
+  topPosts: RedditPost[];
+};
+
+export type SentimentBreakdownEntry = {
+  source: string;
+  direction: SentimentDirection;
+  /** Normalized source score, -100..100. Null when the source had no usable data. */
+  score: number | null;
+  weight: number;
+  detail: string;
+};
+
+export type SentimentConsensus = {
+  direction: SentimentDirection;
+  /** Weighted consensus, -100 (max bearish) .. 100 (max bullish). */
+  score: number;
+  confidence: SentimentConfidence;
+  confidenceNote: string;
+  sourcesUsed: number;
+  breakdown: SentimentBreakdownEntry[];
+  /** Bounded adjustment applied to the 0-100 research score. */
+  scoreAdjustment: number;
+};
+
+export type SentimentSnapshot = {
+  consensus: SentimentConsensus;
+  news: NewsSentimentData | null;
+  retail: RetailSentimentData | null;
+  reddit: RedditSentimentData | null;
+  sources: SourceRecord[];
+};
+
 export type ResearchResponse = {
   ticker: string;
   companyName: string;
@@ -160,6 +244,8 @@ export type ResearchResponse = {
   priceHistory: PriceHistory;
   /** AI-generated analyst narrative. Present only when OPENAI_API_KEY is configured. */
   narrative?: string;
+  /** Sentiment consensus from news + retail investor sources. */
+  sentiment?: SentimentSnapshot;
 };
 
 export type ProviderResult<T> = {

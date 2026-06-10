@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { getDailySeries, getGlobalQuote, getOverview } from "@/lib/data/provider";
 import { getSecFilings } from "@/lib/data/secEdgar";
+import { getNewsSentiment } from "@/lib/data/newsSentiment";
+import { getRetailSentiment } from "@/lib/data/stocktwits";
+import { getRedditSentiment } from "@/lib/data/redditSentiment";
 import { generateNarrative } from "@/lib/ai/openaiNarrative";
 import { buildResearchResponse } from "@/lib/report/buildResearchReport";
+import { buildSentimentSnapshot } from "@/lib/scoring/scoreSentiment";
 import {
   RISK_PROFILES,
   STRATEGY_PHASES,
@@ -83,13 +87,29 @@ export async function POST(request: Request) {
   }
 
   try {
-    const [quoteResult, overviewResult, dailySeriesResult, secResult] =
-      await Promise.all([
-        getGlobalQuote(normalizedRequest.ticker),
-        getOverview(normalizedRequest.ticker),
-        getDailySeries(normalizedRequest.ticker),
-        getSecFilings(normalizedRequest.ticker),
-      ]);
+    const [
+      quoteResult,
+      overviewResult,
+      dailySeriesResult,
+      secResult,
+      newsResult,
+      retailResult,
+      redditResult,
+    ] = await Promise.all([
+      getGlobalQuote(normalizedRequest.ticker),
+      getOverview(normalizedRequest.ticker),
+      getDailySeries(normalizedRequest.ticker),
+      getSecFilings(normalizedRequest.ticker),
+      getNewsSentiment(normalizedRequest.ticker),
+      getRetailSentiment(normalizedRequest.ticker),
+      getRedditSentiment(normalizedRequest.ticker),
+    ]);
+
+    const sentiment = buildSentimentSnapshot({
+      newsResult,
+      retailResult,
+      redditResult,
+    });
 
     const researchResponse = buildResearchResponse({
       request: normalizedRequest,
@@ -97,6 +117,7 @@ export async function POST(request: Request) {
       overviewResult,
       dailySeriesResult,
       secResult,
+      sentiment,
     });
 
     // Augment with an AI narrative when OpenAI is configured. Failure is non-fatal.

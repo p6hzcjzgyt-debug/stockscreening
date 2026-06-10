@@ -32,6 +32,9 @@ function buildPrompt(r: ResearchResponse): string {
     `  Profit margin: ${fmtPct(fundamentals.profitMargin)} | Operating margin: ${fmtPct(fundamentals.operatingMargin)}`,
     `  ROE: ${fmtPct(fundamentals.returnOnEquity)} | Debt/Equity: ${fundamentals.debtToEquity ?? "N/A"} | Current ratio: ${fundamentals.currentRatio ?? "N/A"}`,
     `  Beta: ${fundamentals.beta ?? "N/A"}`,
+    r.sentiment && r.sentiment.consensus.sourcesUsed > 0
+      ? `  Sentiment consensus: ${r.sentiment.consensus.direction} at ${r.sentiment.consensus.score} on a -100..100 scale (confidence: ${r.sentiment.consensus.confidence}, ${r.sentiment.consensus.sourcesUsed} sources)`
+      : "",
     fundamentals.description ? `  Description: ${fundamentals.description.slice(0, 250)}` : "",
     "",
     "INSTRUCTIONS:",
